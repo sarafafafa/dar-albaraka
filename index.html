@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دار البركة" />
+  <meta name="theme-color" content="#064e3b" />
+  <title>حسابات دار البركة لتلقي القرآن</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23064e3b'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-size='78' fill='%23fbbf24' font-family='sans-serif' font-weight='bold'%3E%D8%A8%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --emerald-deep: #064e3b;
+      --emerald-mid: #047857;
+      --gold-accent: #d97706;
+      --gold-soft: #fef3c7;
+      --bg-canvas: #f3f6f4;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: var(--bg-canvas);
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .ios-header {
+      padding-top: calc(var(--safe-top) + 0.85rem);
+      background: linear-gradient(145deg, #064e3b 0%, #065f46 60%, #047857 100%);
+    }
+    .bottom-nav {
+      padding-bottom: calc(var(--safe-bottom) + 0.45rem);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .sheet-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print { display: none !important; }
+      body { background: #fff !important; margin: 0 !important; }
+      main { padding: 0 !important; max-width: 100% !important; }
+      #view-dashboard, #view-entries, #view-months, #view-settings { display: none !important; }
+      #printReportRoot { display: block !important; }
+      .print-break { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="ios-header text-white px-4 pb-5 shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center shrink-0">
+          <i data-lucide="book-open" class="w-6 h-6 text-amber-300"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold leading-tight truncate">دار البركة لتلقي القرآن</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100/90 flex items-center gap-1 mt-0.5 truncate">
+            <i data-lucide="map-pin" class="w-3 h-3 text-amber-300 shrink-0"></i>
+            <span>سكاريا / أدابازاري</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Month Selector Pill -->
+      <button id="headerMonthBtn" type="button" class="shrink-0 bg-white/15 hover:bg-white/25 active:scale-95 transition border border-white/25 rounded-full px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5">
+        <i data-lucide="calendar" class="w-3.5 h-3.5 text-amber-300"></i>
+        <span id="headerMonthLabel">ديسمبر 2026</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-28">
+
+    <!-- Dedicated RTL Print / PDF Report (Exact Same Table Order) -->
+    <div id="printReportRoot" class="hidden" dir="rtl"></div>
+
+    <!-- VIEW: DASHBOARD (الرئيسية) -->
+    <section id="view-dashboard" class="space-y-4">
+      <!-- Smart Alert: Unpaid Items From Other/Prior Months -->
+      <div id="unpaidPriorBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-amber-950">مصروفات غير مدفوعة من أشهر سابقة</p>
+            <p id="unpaidPriorText" class="text-[11px] font-semibold text-amber-800 mt-0.5 leading-snug"></p>
+          </div>
+        </div>
+        <button type="button" id="openPriorUnpaidBtn" class="shrink-0 bg-amber-600 hover:bg-amber-700 active:scale-95 transition text-white rounded-xl px-3 py-2 text-xs font-bold">
+          عرض البنود
+        </button>
+      </div>
+
+      <!-- Total Hero Card -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-900/5 relative overflow-hidden">
+        <div class="absolute -top-10 -left-10 w-36 h-36 bg-emerald-50 rounded-full pointer-events-none"></div>
+        <div class="absolute -bottom-10 -right-10 w-28 h-28 bg-amber-50 rounded-full pointer-events-none"></div>
+
+        <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+              <span>إجمالي المصاريف والحوالات</span>
+              <span id="dashDateBadge" class="text-[11px] bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full font-medium">11.12.2026</span>
+            </p>
+            <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+              <span id="totalTRY" class="text-3xl sm:text-4xl font-extrabold text-emerald-950 tabular-nums tracking-tight">308,000</span>
+              <span class="text-sm font-bold text-emerald-700">ليرة تركية (₺)</span>
+            </div>
+            <div class="mt-1.5 flex items-center gap-2 text-sm font-semibold text-amber-700">
+              <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+              <span id="totalUSD" class="tabular-nums">≈ 5,980.58 $</span>
+              <span class="text-[11px] text-slate-400 font-normal">(حساب تقديري)</span>
+            </div>
+          </div>
+
+          <!-- Exchange Rate Quick Control -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 flex items-center justify-between sm:flex-col sm:items-end gap-2 shrink-0">
+            <label for="quickRateInput" class="text-[11px] font-semibold text-slate-600">سعر صرف 1 دولار (بالليرة)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="quickRateInput" type="number" step="0.01" min="0.01" inputmode="decimal"
+                class="w-24 text-center font-bold text-sm bg-white border border-slate-300 rounded-xl px-2 py-1.5 text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums" />
+              <span class="text-xs font-bold text-slate-500">₺</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paid Progress -->
+        <div class="relative mt-5 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="font-semibold text-slate-600">نسبة البنود المصروفة</span>
+            <span id="paidSummaryText" class="font-bold text-emerald-800 tabular-nums">0 / 19 بند (0 ₺)</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="paidProgressBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+            <span id="paidAmountLabel" class="tabular-nums">تم الصرف: 308,000 ₺</span>
+            <span id="unpaidAmountLabel" class="tabular-nums">قيد الانتظار: 0 ₺</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Summary Grid -->
+      <div class="grid grid-cols-2 gap-3" id="categorySummaryGrid"></div>
+
+      <!-- Breakdown Chart -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-900/5 print-break">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800">توزيع المصاريف حسب الأقسام</h2>
+          <span class="text-[11px] text-slate-500">بالليرة التركية (₺)</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div class="relative h-56 w-full">
+            <canvas id="breakdownChart"></canvas>
+          </div>
+          <div id="chartLegend" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 no-print">
+        <button type="button" data-action="openAdd" class="bg-emerald-800 hover:bg-emerald-900 active:scale-95 transition text-white rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-amber-300"></i>
+          <span>إضافة بند جديد</span>
+        </button>
+        <button type="button" data-action="copySummary" class="bg-white hover:bg-slate-50 active:scale-95 transition text-slate-800 border border-slate-200 rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-2">
+          <i data-lucide="share-2" class="w-4 h-4 text-emerald-700"></i>
+          <span>نسخ ملخص واتساب</span>
+        </button>
+        <button type="button" data-action="exportPDF" class="bg-amber-600 hover:bg-amber-700 active:scale-95 transition text-white rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-2 shadow-sm">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>تصدير PDF</span>
+        </button>
+        <button type="button" data-action="exportCSV" class="bg-white hover:bg-slate-50 active:scale-95 transition text-slate-800 border border-slate-200 rounded-2xl py-3 px-4 text-xs font-bold flex items-center justify-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700"></i>
+          <span>تصدير Excel (.xlsx)</span>
+        </button>
+      </div>
+
+      <!-- Full Items Preview Directly on Home Screen -->
+      <div class="pt-2 space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-extrabold text-slate-900">تفاصيل جميع البنود (19 بند)</h2>
+          <button type="button" id="dashManageEntriesBtn" class="text-xs font-bold text-emerald-700 hover:underline">بحث وتصفية</button>
+        </div>
+        <div id="dashboardEntriesContainer" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ENTRIES (الأقسام والبنود) -->
+    <section id="view-entries" class="hidden space-y-3.5">
+      <!-- Search & Status Filter -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-emerald-900/5 space-y-2.5 no-print">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+          <input id="searchInput" type="search" placeholder="ابحث عن بند أو ملاحظة..."
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="categoryFilterBar"></div>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-status-filter="all" class="status-pill px-2.5 py-1 rounded-full text-[11px] font-semibold">الكل</button>
+            <button type="button" data-status-filter="paid" class="status-pill px-2.5 py-1 rounded-full text-[11px] font-semibold">مدفوع</button>
+            <button type="button" data-status-filter="unpaid" class="status-pill px-2.5 py-1 rounded-full text-[11px] font-semibold">غير مدفوع</button>
+          </div>
+          <span id="filteredTotalBadge" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full tabular-nums">0 ₺</span>
+        </div>
+      </div>
+
+      <!-- Grouped Entries List -->
+      <div id="entriesContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- VIEW: MONTHS (الأشهر) -->
+    <section id="view-months" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-900/5">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">إدارة الأشهر والأرشيف</h2>
+            <p class="text-xs text-slate-500 mt-0.5">افتح شهراً جديداً مع إمكانية نسخ البنود الثابتة</p>
+          </div>
+          <button type="button" id="openNewMonthBtn" class="bg-emerald-800 hover:bg-emerald-900 active:scale-95 transition text-white rounded-xl px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0">
+            <i data-lucide="calendar-plus" class="w-4 h-4 text-amber-300"></i>
+            <span>شهر جديد</span>
+          </button>
+        </div>
+        <div id="monthsList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: SETTINGS & BACKUP (الإعدادات) -->
+    <section id="view-settings" class="hidden space-y-4">
+      <!-- Exchange Rate Settings -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-900/5 space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+            <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">سعر صرف الدولار</h2>
+            <p class="text-[11px] text-slate-500">يُستخدم للحساب التلقائي بين الليرة التركية والدولار</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold text-slate-600">1 $ =</span>
+          <input id="settingsRateInput" type="number" step="0.01" min="0.01" inputmode="decimal"
+            class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-emerald-950 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <span class="text-sm font-semibold text-slate-600">₺</span>
+          <button type="button" id="saveRateBtn" class="bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl px-4 py-2.5 text-xs font-bold">حفظ</button>
+        </div>
+      </div>
+
+      <!-- Export & Backup -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-emerald-900/5 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">التصدير والنسخ الاحتياطي</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" data-action="exportCSV" class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] transition text-right">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-900">تصدير الشهر لـ Excel (.xlsx)</p>
+              <p class="text-[11px] text-slate-500">منسّق تماماً مثل ملفك الأصلي</p>
+            </div>
+          </button>
+
+          <button type="button" data-action="copySummary" class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] transition text-right">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="message-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-900">نسخ تقرير واتساب</p>
+              <p class="text-[11px] text-slate-500">ملخص مرتب وجاهز للإرسال</p>
+            </div>
+          </button>
+
+          <button type="button" data-action="backupJSON" class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] transition text-right">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+              <i data-lucide="download" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-900">حفظ نسخة احتياطية (JSON)</p>
+              <p class="text-[11px] text-slate-500">جميع الأشهر والإعدادات</p>
+            </div>
+          </button>
+
+          <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 active:scale-[0.99] transition text-right cursor-pointer">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+              <i data-lucide="upload" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-900">استعادة نسخة احتياطية</p>
+              <p class="text-[11px] text-slate-500">استيراد ملف JSON محفوظ</p>
+            </div>
+            <input id="restoreFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button type="button" id="printReportBtn" class="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>طباعة أو حفظ التقرير PDF</span>
+        </button>
+      </div>
+
+      <!-- iPhone Install Hint -->
+      <div class="bg-emerald-50 border border-emerald-200/80 rounded-3xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="smartphone" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs text-emerald-950 leading-relaxed">
+          <p class="font-bold mb-1">تثبيت التطبيق على الآيفون:</p>
+          <p class="text-emerald-900/85">افتح الصفحة من متصفح <strong>Safari</strong>، اضغط زر <strong>المشاركة</strong> بالأسفل، ثم اختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>. البيانات تُحفظ تلقائياً على جهازك.</p>
+        </div>
+      </div>
+
+      <!-- Reset Button -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-rose-100">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-rose-800">استعادة بيانات الملف الأصلي</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">إعادة تحميل بيانات 11.12.2026 الأصلية (يُحذف أي تعديل غير محفوظ بنسخة احتياطية)</p>
+          </div>
+          <button type="button" id="resetDataBtn" class="shrink-0 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl px-3.5 py-2 text-xs font-bold">
+            إعادة ضبط
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Add Button (Entries & Dashboard) -->
+  <button id="fabAddBtn" type="button" aria-label="إضافة بند جديد"
+    class="fixed left-4 bottom-24 z-30 w-14 h-14 rounded-full bg-emerald-800 hover:bg-emerald-900 active:scale-95 transition text-white shadow-lg shadow-emerald-950/25 flex items-center justify-center no-print">
+    <i data-lucide="plus" class="w-7 h-7"></i>
+  </button>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-30 border-t border-slate-200/80 no-print">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 pt-1.5">
+      <button type="button" data-tab="dashboard" class="nav-tab flex flex-col items-center gap-1 py-1 text-emerald-800">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[11px] font-bold">الرئيسية</span>
+      </button>
+      <button type="button" data-tab="entries" class="nav-tab flex flex-col items-center gap-1 py-1 text-slate-400">
+        <i data-lucide="list-checks" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">الأقسام</span>
+      </button>
+      <button type="button" data-tab="months" class="nav-tab flex flex-col items-center gap-1 py-1 text-slate-400">
+        <i data-lucide="calendar-days" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">الأشهر</span>
+      </button>
+      <button type="button" data-tab="settings" class="nav-tab flex flex-col items-center gap-1 py-1 text-slate-400">
+        <i data-lucide="settings-2" class="w-5 h-5"></i>
+        <span class="text-[11px] font-semibold">الإعدادات</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add / Edit Entry -->
+  <div id="entryModal" class="fixed inset-0 z-50 hidden">
+    <div class="sheet-backdrop absolute inset-0 bg-slate-900/50" data-close-modal="entryModal"></div>
+    <div class="sheet-panel absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="entryModalTitle" class="text-base font-bold text-slate-900">إضافة بند جديد</h3>
+        <button type="button" data-close-modal="entryModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="entryForm" class="space-y-3.5">
+        <input type="hidden" id="entryIdInput" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">القسم</label>
+          <select id="entryCategoryInput" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="center">أولاً: مصاريف المركز</option>
+            <option value="families">ثانياً: مصاريف العوائل</option>
+            <option value="monthly">ثالثاً: مصاريف الشهر</option>
+            <option value="transfers">رابعاً: الحوالات</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">البيان (اسم البند)</label>
+          <input id="entryTitleInput" type="text" required placeholder="مثال: الشيخ عبد السلام، ايجار..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <!-- Auto-converting Currency Fields -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-600">المبلغ (حساب تلقائي بسعر <span id="modalRateDisplay" class="text-emerald-800">51.50</span> ₺/$)</span>
+            <label class="flex items-center gap-1.5 text-slate-600 cursor-pointer">
+              <input id="autoConvertToggle" type="checkbox" checked class="accent-emerald-700 rounded" />
+              <span>تحويل تلقائي</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-900 mb-1">بالليرة التركية (₺)</label>
+              <input id="entryTRYInput" type="number" step="0.01" min="0" required inputmode="decimal" placeholder="0"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-800 mb-1">بالدولار ($) اختياري</label>
+              <input id="entryUSDInput" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">ملاحظات (اختياري)</label>
+          <input id="entryNotesInput" type="text" placeholder="تفاصيل إضافية..."
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3.5 py-2.5 border border-slate-200">
+          <span class="text-xs font-bold text-slate-700">حالة الدفع</span>
+          <label class="relative inline-flex items-center cursor-pointer gap-2">
+            <input id="entryPaidInput" type="checkbox" class="sr-only peer" />
+            <span class="text-xs font-semibold text-slate-500 peer-checked:text-emerald-700" id="entryPaidText">غير مدفوع</span>
+            <div class="w-11 h-6 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="submit" class="flex-1 bg-emerald-800 hover:bg-emerald-900 active:scale-[0.98] text-white rounded-xl py-3 text-sm font-bold">
+            حفظ البند
+          </button>
+          <button type="button" data-close-modal="entryModal" class="px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl py-3 text-sm font-bold">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: New Month -->
+  <div id="newMonthModal" class="fixed inset-0 z-50 hidden">
+    <div class="sheet-backdrop absolute inset-0 bg-slate-900/50" data-close-modal="newMonthModal"></div>
+    <div class="sheet-panel absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900">إنشاء شهر جديد</h3>
+        <button type="button" data-close-modal="newMonthModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="newMonthForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم الشهر</label>
+          <input id="newMonthNameInput" type="text" required placeholder="مثال: يناير 2027"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">تاريخ الكشف</label>
+          <input id="newMonthDateInput" type="text" placeholder="مثال: 01.01.2027"
+            class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">نسخ البنود من الشهر الحالي</label>
+          <div class="space-y-2 text-xs">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="radio" name="copyMode" value="fixed" checked class="accent-emerald-700" />
+              <span>نسخ <strong>مصاريف المركز + العوائل</strong> فقط (كبنود غير مدفوعة)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="radio" name="copyMode" value="all" class="accent-emerald-700" />
+              <span>نسخ <strong>جميع الأقسام</strong> (كبنود غير مدفوعة)</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="radio" name="copyMode" value="empty" class="accent-emerald-700" />
+              <span>شهر فارغ بدون بنود</span>
+            </label>
+          </div>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="submit" class="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl py-3 text-sm font-bold">إنشاء الشهر</button>
+          <button type="button" data-close-modal="newMonthModal" class="px-5 bg-slate-100 text-slate-700 rounded-xl py-3 text-sm font-bold">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Month Switcher -->
+  <div id="monthSwitcherModal" class="fixed inset-0 z-50 hidden">
+    <div class="sheet-backdrop absolute inset-0 bg-slate-900/50" data-close-modal="monthSwitcherModal"></div>
+    <div class="sheet-panel absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-slate-900">اختيار الشهر</h3>
+        <button type="button" data-close-modal="monthSwitcherModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="quickMonthsList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+      <button type="button" id="quickNewMonthBtn" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200 flex items-center justify-center gap-1.5">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>فتح شهر جديد</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Action -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden">
+    <div class="sheet-backdrop absolute inset-0 bg-slate-900/50" data-close-modal="confirmModal"></div>
+    <div class="sheet-panel absolute inset-x-4 top-1/2 -translate-y-1/2 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">تأكيد</h3>
+      <p id="confirmMessage" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+      <div class="flex gap-2.5 mt-5">
+        <button id="confirmOkBtn" type="button" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2.5 text-xs font-bold">نعم، متابعة</button>
+        <button type="button" data-close-modal="confirmModal" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl py-2.5 text-xs font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unpaid Items From Other Months -->
+  <div id="priorUnpaidModal" class="fixed inset-0 z-50 hidden">
+    <div class="sheet-backdrop absolute inset-0 bg-slate-900/50" data-close-modal="priorUnpaidModal"></div>
+    <div class="sheet-panel absolute inset-x-0 bottom-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">بنود غير مصروفة من أشهر سابقة</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">علّمها "تم الصرف" مباشرة بدون ما تعيد إضافتها</p>
+        </div>
+        <button type="button" data-close-modal="priorUnpaidModal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="priorUnpaidList" class="space-y-3 overflow-y-auto flex-1 pr-0.5"></div>
+      <button type="button" data-close-modal="priorUnpaidModal" class="mt-3 shrink-0 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+        إغلاق
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 no-print">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">تم الحفظ</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dar_albaraka_accounting_v2';
+
+    const CATEGORIES = [
+      { id: 'center', name: 'أولاً: مصاريف المركز', short: 'مصاريف المركز', color: '#047857', bg: 'bg-emerald-50', text: 'text-emerald-800', icon: 'building-2' },
+      { id: 'families', name: 'ثانياً: مصاريف العوائل', short: 'مصاريف العوائل', color: '#d97706', bg: 'bg-amber-50', text: 'text-amber-800', icon: 'users' },
+      { id: 'monthly', name: 'ثالثاً: مصاريف الشهر', short: 'مصاريف الشهر', color: '#0284c7', bg: 'bg-sky-50', text: 'text-sky-800', icon: 'calendar-check' },
+      { id: 'transfers', name: 'رابعاً: الحوالات', short: 'الحوالات', color: '#7c3aed', bg: 'bg-violet-50', text: 'text-violet-800', icon: 'send' }
+    ];
+
+    function buildDefaultState() {
+      return {
+        exchangeRate: 51.50,
+        activeMonthId: '2026-12',
+        months: [
+          {
+            id: '2026-12',
+            name: 'ديسمبر 2026',
+            date: '11.12.2026',
+            items: [
+              // أولاً: مصاريف المركز (137,000 ₺)
+              { id: 'c1', category: 'center', title: 'الشيخ عبد السلام', amountTRY: 30000, amountUSD: null, notes: '', paid: true },
+              { id: 'c2', category: 'center', title: 'استاذ عمر', amountTRY: 30000, amountUSD: null, notes: '', paid: true },
+              { id: 'c3', category: 'center', title: 'شيخ محمد', amountTRY: 15000, amountUSD: null, notes: '', paid: true },
+              { id: 'c4', category: 'center', title: 'فواتير', amountTRY: 8000, amountUSD: null, notes: '(كهرباء،ماء،دوار غاز، انترنيت)', paid: true },
+              { id: 'c5', category: 'center', title: 'ايجار', amountTRY: 16000, amountUSD: null, notes: 'ايجار المركزين', paid: true },
+              { id: 'c6', category: 'center', title: 'مصروف مركز كامل', amountTRY: 5000, amountUSD: null, notes: '', paid: true },
+              { id: 'c7', category: 'center', title: 'ملعب', amountTRY: 5000, amountUSD: null, notes: '', paid: true },
+              { id: 'c8', category: 'center', title: 'انا', amountTRY: 10000, amountUSD: null, notes: '', paid: true },
+              { id: 'c9', category: 'center', title: 'شيخ ماهر', amountTRY: 5000, amountUSD: null, notes: '', paid: true },
+              { id: 'c10', category: 'center', title: 'نقل الطلاب', amountTRY: 10000, amountUSD: null, notes: 'خاص بالأيتام فقط', paid: true },
+              { id: 'c11', category: 'center', title: 'دعم ل(حفاظ القرآن)', amountTRY: 3000, amountUSD: null, notes: 'الطالب: (كويدر ،نعيم،وكل طالب حافظ خمس اجزاء فما فوق)', paid: true },
+              // ثانياً: مصاريف العوائل (77,500 ₺)
+              { id: 'f1', category: 'families', title: 'عوائل سكاريا', amountTRY: 65500, amountUSD: null, notes: '', paid: true },
+              { id: 'f2', category: 'families', title: 'عوائل اربيل', amountTRY: 12000, amountUSD: null, notes: 'ايجار', paid: true },
+              // ثالثاً: مصاريف الشهر (62,500 ₺)
+              { id: 'm1', category: 'monthly', title: 'التكفل بعائلة (فهد ،سجاد )', amountTRY: 10000, amountUSD: null, notes: '', paid: true },
+              { id: 'm2', category: 'monthly', title: 'التكفل بالطلاب ( سيف ، حسام)', amountTRY: 3000, amountUSD: null, notes: '', paid: true },
+              { id: 'm3', category: 'monthly', title: 'علاج مرض الصرع', amountTRY: 5000, amountUSD: null, notes: '', paid: true },
+              { id: 'm4', category: 'monthly', title: 'شيخ ابو خطاب +دكتور عامر', amountTRY: 36000, amountUSD: 700, notes: '700$ دولار', paid: true },
+              { id: 'm5', category: 'monthly', title: 'ضريبة المركز', amountTRY: 8500, amountUSD: null, notes: '', paid: true },
+              // رابعاً: الحوالات (31,000 ₺)
+              { id: 't1', category: 'transfers', title: 'حوالة الاهل ', amountTRY: 31000, amountUSD: 600, notes: '600$ دولار امريكي', paid: true }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'dashboard';
+    let categoryFilter = 'all';
+    let statusFilter = 'all';
+    let searchQuery = '';
+    let breakdownChartInstance = null;
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.months) && parsed.months.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return buildDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getActiveMonth() {
+      return state.months.find(m => m.id === state.activeMonthId) || state.months[0];
+    }
+
+    function formatNum(num, maxFrac = 2) {
+      const n = Number(num) || 0;
+      const max = Math.max(0, Math.min(20, Math.floor(maxFrac)));
+      const min = (n % 1 !== 0 && max >= 2) ? 2 : 0;
+      return n.toLocaleString('en-US', { maximumFractionDigits: max, minimumFractionDigits: min });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function getSafeRate() {
+      const r = Number(state.exchangeRate);
+      return r > 0 ? r : 51.5;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function askConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onOk;
+      openModal('confirmModal');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'entries', 'months', 'settings'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-800', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+        const label = btn.querySelector('span');
+        label.classList.toggle('font-bold', isActive);
+        label.classList.toggle('font-semibold', !isActive);
+      });
+      document.getElementById('fabAddBtn').classList.toggle('hidden', tab === 'months' || tab === 'settings');
+      if (tab === 'dashboard') renderChart();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      const month = getActiveMonth();
+      const rate = getSafeRate();
+
+      document.getElementById('headerMonthLabel').textContent = month.name;
+      renderPrintReport(month, rate);
+      document.getElementById('dashDateBadge').textContent = month.date || '—';
+      document.getElementById('quickRateInput').value = rate;
+      document.getElementById('settingsRateInput').value = rate;
+      document.getElementById('modalRateDisplay').textContent = formatNum(rate);
+
+      renderUnpaidPriorAlert(rate);
+      renderDashboard(month, rate);
+      renderCategoryFilterBar();
+      renderEntries(month, rate);
+      renderDashboardEntries(month, rate);
+      renderMonthsList(rate);
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderDashboard(month, rate) {
+      const totalTRY = month.items.reduce((sum, i) => sum + (Number(i.amountTRY) || 0), 0);
+      const totalUSD = totalTRY / rate;
+      const paidItems = month.items.filter(i => i.paid);
+      const paidTRY = paidItems.reduce((sum, i) => sum + (Number(i.amountTRY) || 0), 0);
+      const unpaidTRY = Math.max(0, totalTRY - paidTRY);
+      const pct = totalTRY > 0 ? Math.min(100, Math.round((paidTRY / totalTRY) * 100)) : 0;
+
+      document.getElementById('totalTRY').textContent = formatNum(totalTRY);
+      document.getElementById('totalUSD').textContent = `≈ ${formatNum(totalUSD, 2)} $`;
+      document.getElementById('paidSummaryText').textContent = `${paidItems.length} / ${month.items.length} بند (${pct}%)`;
+      document.getElementById('paidProgressBar').style.width = `${pct}%`;
+      document.getElementById('paidAmountLabel').textContent = `تم الصرف: ${formatNum(paidTRY)} ₺`;
+      document.getElementById('unpaidAmountLabel').textContent = `قيد الانتظار: ${formatNum(unpaidTRY)} ₺`;
+
+      const grid = document.getElementById('categorySummaryGrid');
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const items = month.items.filter(i => i.category === cat.id);
+        const sumTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        const sumUSD = sumTRY / rate;
+        const share = totalTRY > 0 ? Math.round((sumTRY / totalTRY) * 100) : 0;
+        return `
+          <button type="button" data-jump-cat="${cat.id}" class="bg-white rounded-2xl p-3.5 text-right shadow-sm border border-emerald-900/5 hover:border-emerald-300 active:scale-[0.98] transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-8 h-8 rounded-xl ${cat.bg} ${cat.text} flex items-center justify-center">
+                <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+              </span>
+              <span class="text-[11px] font-bold text-slate-400 tabular-nums">${share}%</span>
+            </div>
+            <p class="text-xs font-bold text-slate-700 truncate">${escapeHtml(cat.short)}</p>
+            <p class="text-base font-extrabold text-slate-900 mt-1 tabular-nums">${formatNum(sumTRY)} <span class="text-[11px] font-semibold text-slate-500">₺</span></p>
+            <p class="text-[11px] font-medium text-amber-700 tabular-nums">≈ ${formatNum(sumUSD, 0)} $ · ${items.length} بند</p>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-jump-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          categoryFilter = btn.dataset.jumpCat;
+          switchTab('entries');
+          renderAll();
+        });
+      });
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const month = getActiveMonth();
+      const canvas = document.getElementById('breakdownChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const data = CATEGORIES.map(cat =>
+        month.items.filter(i => i.category === cat.id).reduce((s, i) => s + (Number(i.amountTRY) || 0), 0)
+      );
+      const total = data.reduce((a, b) => a + b, 0);
+
+      if (breakdownChartInstance) {
+        breakdownChartInstance.destroy();
+      }
+
+      breakdownChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels: CATEGORIES.map(c => c.short),
+          datasets: [{
+            data: total > 0 ? data : [1, 1, 1, 1],
+            backgroundColor: total > 0 ? CATEGORIES.map(c => c.color) : ['#e2e8f0', '#e2e8f0', '#e2e8f0', '#e2e8f0'],
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: total > 0,
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${formatNum(ctx.parsed)} ₺`
+              }
+            }
+          }
+        }
+      });
+
+      const legend = document.getElementById('chartLegend');
+      legend.innerHTML = CATEGORIES.map((cat, idx) => {
+        const val = data[idx];
+        const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${cat.color}"></span>
+              <span class="font-semibold text-slate-700 truncate">${escapeHtml(cat.short)}</span>
+            </div>
+            <div class="text-left shrink-0 tabular-nums">
+              <span class="font-bold text-slate-900">${formatNum(val)} ₺</span>
+              <span class="text-[11px] text-slate-500 mr-1">(${pct}%)</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryFilterBar() {
+      const bar = document.getElementById('categoryFilterBar');
+      const pills = [{ id: 'all', short: 'الكل' }, ...CATEGORIES];
+      bar.innerHTML = pills.map(p => {
+        const active = categoryFilter === p.id;
+        return `
+          <button type="button" data-cat-filter="${p.id}"
+            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-emerald-800 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            ${escapeHtml(p.short)}
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('[data-cat-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          categoryFilter = btn.dataset.catFilter;
+          renderCategoryFilterBar();
+          renderEntries(getActiveMonth(), getSafeRate());
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const active = statusFilter === btn.dataset.statusFilter;
+        btn.classList.toggle('bg-emerald-100', active);
+        btn.classList.toggle('text-emerald-900', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+    }
+
+    function renderEntries(month, rate) {
+      const container = document.getElementById('entriesContainer');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = month.items.filter(item => {
+        if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+        if (statusFilter === 'paid' && !item.paid) return false;
+        if (statusFilter === 'unpaid' && item.paid) return false;
+        if (q) {
+          const hay = `${item.title} ${item.notes || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const filteredSum = filtered.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+      document.getElementById('filteredTotalBadge').textContent = `${formatNum(filteredSum)} ₺`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300">
+            <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+            <p class="text-sm font-bold text-slate-600">لا توجد بنود مطابقة</p>
+            <p class="text-xs text-slate-400 mt-1">جرّب تغيير البحث أو اضغط + لإضافة بند جديد</p>
+          </div>
+        `;
+        return;
+      }
+
+      const groupsToShow = categoryFilter === 'all' ? CATEGORIES : CATEGORIES.filter(c => c.id === categoryFilter);
+      container.innerHTML = groupsToShow.map(cat => {
+        const items = filtered.filter(i => i.category === cat.id);
+        if (items.length === 0) return '';
+        const catTotalTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        const catTotalUSD = catTotalTRY / rate;
+
+        return `
+          <div class="space-y-2 print-break">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>
+                <h3 class="text-xs font-extrabold text-slate-700">${escapeHtml(cat.name)}</h3>
+              </div>
+              <span class="text-xs font-bold text-slate-800 tabular-nums">${formatNum(catTotalTRY)} ₺ <span class="text-[11px] font-medium text-amber-700">(≈ ${formatNum(catTotalUSD, 0)} $)</span></span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-sm border border-emerald-900/5 divide-y divide-slate-100 overflow-hidden">
+              ${items.map(item => {
+                const usdVal = (item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '')
+                  ? Number(item.amountUSD)
+                  : (Number(item.amountTRY) / rate);
+                const isExplicitUSD = item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '';
+                return `
+                  <div class="p-3.5 flex items-start gap-3 hover:bg-slate-50/70 transition">
+                    <button type="button" data-toggle-paid="${item.id}" aria-label="تغيير حالة الدفع"
+                      class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.paid ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500'}">
+                      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    </button>
+
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-bold leading-snug text-slate-900">${escapeHtml(item.title)}</p>
+                        <div class="text-left shrink-0 tabular-nums">
+                          <p class="text-sm font-extrabold text-emerald-950">${formatNum(item.amountTRY)} ₺</p>
+                          <p class="text-[11px] font-semibold ${isExplicitUSD ? 'text-amber-700' : 'text-slate-400'}">${isExplicitUSD ? '' : '≈ '}${formatNum(usdVal, isExplicitUSD ? 2 : 0)} $</p>
+                        </div>
+                      </div>
+                      ${item.notes ? `<p class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtml(item.notes)}</p>` : ''}
+                      <div class="flex items-center justify-between mt-2 no-print">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                          ${item.paid ? 'تم الصرف' : 'قيد الانتظار'}
+                        </span>
+                        <div class="flex items-center gap-1">
+                          <button type="button" data-edit-item="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition" aria-label="تعديل">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" data-delete-item="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="حذف">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-toggle-paid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = month.items.find(i => i.id === btn.dataset.togglePaid);
+          if (!item) return;
+          item.paid = !item.paid;
+          saveState();
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('[data-edit-item]').forEach(btn => {
+        btn.addEventListener('click', () => openEntryModal(btn.dataset.editItem));
+      });
+
+      container.querySelectorAll('[data-delete-item]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = month.items.find(i => i.id === btn.dataset.deleteItem);
+          if (!item) return;
+          askConfirm('حذف البند', `هل أنت متأكد من حذف "${item.title}"؟`, () => {
+            month.items = month.items.filter(i => i.id !== item.id);
+            saveState();
+            renderAll();
+            showToast('تم حذف البند');
+          });
+        });
+      });
+    }
+
+    function renderDashboardEntries(month, rate) {
+      const container = document.getElementById('dashboardEntriesContainer');
+      if (!container) return;
+      const heading = container.previousElementSibling?.querySelector('h2');
+      if (heading) {
+        heading.textContent = `تفاصيل جميع البنود (${month.items.length} بند)`;
+      }
+      if (month.items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-6 text-center border border-dashed border-slate-300">
+            <p class="text-sm font-bold text-slate-600">لا توجد بنود في هذا الشهر بعد</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = CATEGORIES.map(cat => {
+        const items = month.items.filter(i => i.category === cat.id);
+        if (items.length === 0) return '';
+        const catTotalTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        const catTotalUSD = catTotalTRY / rate;
+        return `
+          <div class="space-y-2 print-break">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${cat.color}"></span>
+                <h3 class="text-xs font-extrabold text-slate-700">${escapeHtml(cat.name)}</h3>
+              </div>
+              <span class="text-xs font-bold text-slate-800 tabular-nums">${formatNum(catTotalTRY)} ₺ <span class="text-[11px] font-medium text-amber-700">(≈ ${formatNum(catTotalUSD, 0)} $)</span></span>
+            </div>
+            <div class="bg-white rounded-3xl shadow-sm border border-emerald-900/5 divide-y divide-slate-100 overflow-hidden">
+              ${items.map(item => {
+                const isExplicitUSD = item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '';
+                const usdVal = isExplicitUSD ? Number(item.amountUSD) : (Number(item.amountTRY) / rate);
+                return `
+                  <div class="p-3.5 flex items-start gap-3 hover:bg-slate-50/70 transition">
+                    <button type="button" data-dash-toggle-paid="${item.id}" aria-label="تغيير حالة الصرف"
+                      class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.paid ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 text-transparent hover:border-emerald-500'}">
+                      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-start justify-between gap-2">
+                        <p class="text-sm font-bold leading-snug text-slate-900">${escapeHtml(item.title)}</p>
+                        <div class="text-left shrink-0 tabular-nums">
+                          <p class="text-sm font-extrabold text-emerald-950">${formatNum(item.amountTRY)} ₺</p>
+                          <p class="text-[11px] font-semibold ${isExplicitUSD ? 'text-amber-700' : 'text-slate-400'}">${isExplicitUSD ? '' : '≈ '}${formatNum(usdVal, isExplicitUSD ? 2 : 0)} $</p>
+                        </div>
+                      </div>
+                      ${item.notes ? `<p class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtml(item.notes)}</p>` : ''}
+                      <div class="flex items-center justify-between mt-2 no-print">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.paid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                          ${item.paid ? 'تم الصرف' : 'قيد الانتظار'}
+                        </span>
+                        <div class="flex items-center gap-1">
+                          <button type="button" data-dash-edit="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition" aria-label="تعديل">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" data-dash-delete="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" aria-label="حذف">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-dash-toggle-paid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = month.items.find(i => i.id === btn.dataset.dashTogglePaid);
+          if (!item) return;
+          item.paid = !item.paid;
+          saveState();
+          renderAll();
+        });
+      });
+      container.querySelectorAll('[data-dash-edit]').forEach(btn => {
+        btn.addEventListener('click', () => openEntryModal(btn.dataset.dashEdit));
+      });
+      container.querySelectorAll('[data-dash-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = month.items.find(i => i.id === btn.dataset.dashDelete);
+          if (!item) return;
+          askConfirm('حذف البند', `هل أنت متأكد من حذف "${item.title}"؟`, () => {
+            month.items = month.items.filter(i => i.id !== item.id);
+            saveState();
+            renderAll();
+            showToast('تم حذف البند');
+          });
+        });
+      });
+    }
+
+    function renderPrintReport(month, rate) {
+      const root = document.getElementById('printReportRoot');
+      if (!root) return;
+      const sectionTotalLabels = {
+        center: 'مجموع مصاريف المركز',
+        families: 'مجموع مصاريف العوائل',
+        monthly: 'مجموع مصاريف الشهر',
+        transfers: 'مجموع الحوالات'
+      };
+      let grandTRY = 0;
+      let grandUSD = 0;
+
+      const sectionsHtml = CATEGORIES.map(cat => {
+        const items = month.items.filter(i => i.category === cat.id);
+        const catTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        const catUSD = Number(items.reduce((s, i) => {
+          const isExp = i.amountUSD !== null && i.amountUSD !== undefined && i.amountUSD !== '';
+          return s + (isExp ? Number(i.amountUSD) : Number((Number(i.amountTRY) / rate).toFixed(2)));
+        }, 0).toFixed(2));
+        grandTRY += catTRY;
+        grandUSD = Number((grandUSD + catUSD).toFixed(2));
+
+        const rowsHtml = items.length === 0
+          ? `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:7px;border:1px solid #cbd5e1;">لا توجد بنود مسجلة</td></tr>`
+          : items.map((item, idx) => {
+              const isExp = item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '';
+              const usdVal = isExp ? Number(item.amountUSD) : Number((Number(item.amountTRY) / rate).toFixed(2));
+              const bg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+              return `
+                <tr style="background:${bg};">
+                  <td style="text-align:center;padding:5px 2px;border:1px solid #cbd5e1;font-weight:600;">${idx + 1}</td>
+                  <td style="text-align:right;padding:5px 6px;border:1px solid #cbd5e1;font-weight:600;word-break:normal;overflow-wrap:normal;word-spacing:2px;line-height:1.5;">${escapeHtml(item.title)}</td>
+                  <td style="text-align:center;padding:5px 2px;border:1px solid #cbd5e1;font-weight:700;white-space:nowrap;">${formatNum(item.amountTRY)}</td>
+                  <td style="text-align:center;padding:5px 2px;border:1px solid #cbd5e1;white-space:nowrap;">${formatNum(usdVal, 2)}</td>
+                  <td style="text-align:center;padding:5px 2px;border:1px solid #cbd5e1;color:${item.paid ? '#047857' : '#b45309'};font-weight:600;white-space:nowrap;">${item.paid ? 'تم الصرف' : 'انتظار'}</td>
+                  <td style="text-align:right;padding:5px 5px;border:1px solid #cbd5e1;font-size:8.5px;color:#334155;word-break:normal;overflow-wrap:normal;word-spacing:2px;line-height:1.55;">${escapeHtml(item.notes || '')}</td>
+                </tr>
+              `;
+            }).join('');
+
+        return `
+          <div class="print-break" style="margin-bottom:10px;">
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;line-height:1.5;letter-spacing:0;word-spacing:2px;">
+              <thead>
+                <tr>
+                  <th colspan="6" style="background:#047857;color:#ffffff;text-align:right;padding:6px 8px;font-size:11px;border:1px solid #047857;">${escapeHtml(cat.name)}</th>
+                </tr>
+                <tr style="background:#fef3c7;color:#0f172a;font-size:9.5px;">
+                  <th style="width:5%;padding:5px 1px;border:1px solid #cbd5e1;text-align:center;">ت</th>
+                  <th style="width:26%;padding:5px 6px;border:1px solid #cbd5e1;text-align:right;">البيان</th>
+                  <th style="width:14%;padding:5px 1px;border:1px solid #cbd5e1;text-align:center;">المبلغ (₺)</th>
+                  <th style="width:12%;padding:5px 1px;border:1px solid #cbd5e1;text-align:center;">المبلغ ($)</th>
+                  <th style="width:10%;padding:5px 1px;border:1px solid #cbd5e1;text-align:center;">الحالة</th>
+                  <th style="width:33%;padding:5px 5px;border:1px solid #cbd5e1;text-align:right;">ملاحظات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr style="background:#d1fae5;color:#064e3b;font-weight:700;font-size:10px;">
+                  <td colspan="2" style="text-align:right;padding:6px 8px;border:1.5px solid #064e3b;">${sectionTotalLabels[cat.id] || `مجموع ${cat.short}`}</td>
+                  <td style="text-align:center;padding:6px 2px;border:1.5px solid #064e3b;white-space:nowrap;">${formatNum(catTRY)}</td>
+                  <td style="text-align:center;padding:6px 2px;border:1.5px solid #064e3b;color:#92400e;white-space:nowrap;">${formatNum(catUSD, 2)}</td>
+                  <td colspan="2" style="text-align:center;padding:6px 2px;border:1.5px solid #064e3b;color:#475569;font-size:9px;">${items.length} بند</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      root.innerHTML = `
+        <div style="width:100%;box-sizing:border-box;font-family:'Geeza Pro',-apple-system,BlinkMacSystemFont,'SF Pro Arabic','Arial',sans-serif;color:#0f172a;direction:rtl;background:#ffffff;letter-spacing:0;word-spacing:2px;">
+          <div style="background:#064e3b;color:#ffffff;padding:10px 12px;border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <div style="width:36px;height:36px;border-radius:9px;background:#fef3c7;border:1.5px solid #fbbf24;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#064e3b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+              </div>
+              <div style="text-align:right;min-width:0;">
+                <div style="font-size:15px;font-weight:800;line-height:1.3;">حسابات دار البركة</div>
+                <div style="font-size:9.5px;color:#d1fae5;margin-top:1px;">مركز دار البركة لتلقي القرآن — سكاريا / أدابازاري</div>
+              </div>
+            </div>
+            <div style="text-align:left;font-size:9px;background:rgba(255,255,255,0.12);padding:5px 8px;border-radius:6px;border:1px solid rgba(251,191,36,0.45);flex-shrink:0;line-height:1.5;">
+              <div style="font-weight:700;color:#fde68a;">التاريخ: ${escapeHtml(month.date || month.name)}</div>
+              <div style="color:#ecfdf5;">الشهر: ${escapeHtml(month.name)}</div>
+            </div>
+          </div>
+          <div style="background:#e6f4ef;color:#064e3b;display:flex;justify-content:space-between;align-items:center;padding:5px 10px;font-size:9.5px;font-weight:700;border:1px solid #a7f3d0;border-top:0;margin-bottom:9px;">
+            <span>كشف المصاريف والحوالات الشهرية</span>
+            <span style="color:#92400e;">سعر الصرف: 1$ = ${formatNum(rate)} ₺</span>
+          </div>
+          ${sectionsHtml}
+          <div class="print-break" style="margin-top:8px;">
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10.5px;">
+              <tr>
+                <th colspan="6" style="background:#064e3b;color:#ffffff;text-align:center;padding:6px;border:1.5px solid #064e3b;font-size:11px;">الملخص العام</th>
+              </tr>
+              <tr style="background:#fde68a;color:#0f172a;font-weight:800;">
+                <td colspan="2" style="width:31%;text-align:right;padding:8px 8px;border:1.5px solid #064e3b;">إجمالي جميع المصاريف والحوالات</td>
+                <td style="width:14%;text-align:center;padding:8px 2px;border:1.5px solid #064e3b;font-size:12px;color:#064e3b;white-space:nowrap;">${formatNum(grandTRY)}</td>
+                <td style="width:12%;text-align:center;padding:8px 2px;border:1.5px solid #064e3b;color:#92400e;white-space:nowrap;">${formatNum(grandUSD, 2)}</td>
+                <td colspan="2" style="width:43%;text-align:center;padding:8px 2px;border:1.5px solid #064e3b;">المجموع النهائي</td>
+              </tr>
+            </table>
+          </div>
+          <div style="margin-top:7px;font-size:8.5px;color:#475569;text-align:right;">
+            العملة المعتمدة: الليرة التركية (₺) — سعر الصرف المعتمد للحساب التقديري: 1$ = ${formatNum(rate)} ₺
+          </div>
+        </div>
+      `;
+    }
+
+    async function exportPDF() {
+      const month = getActiveMonth();
+      const rate = getSafeRate();
+      renderPrintReport(month, rate);
+
+      const root = document.getElementById('printReportRoot');
+      if (!root) return;
+
+      // On real Safari / standalone iPhone app (outside preview iframe), use Apple's native vector PDF engine!
+      // It renders 100% flawless Arabic shaping with ZERO overlapping letters.
+      let isInIframe = false;
+      try { isInIframe = (window.self !== window.top); } catch (e) { isInIframe = true; }
+      if (!isInIframe) {
+        showToast('اضغط بإصبعيك للتكبير على المعاينة لحفظها PDF');
+        setTimeout(() => window.print(), 120);
+        return;
+      }
+
+      if (typeof html2pdf === 'undefined') {
+        showToast('تعذّر تحميل أداة PDF، جاري فتح الطباعة...');
+        setTimeout(() => window.print(), 150);
+        return;
+      }
+
+      showToast('جاري تجهيز ملف PDF...');
+
+      // Capture cleanly inside the real viewport width with zero horizontal overflow
+      const targetWidth = Math.max(340, Math.min(window.innerWidth, 720));
+
+      const overlay = document.createElement('div');
+      overlay.style.position = 'fixed';
+      overlay.style.top = '0';
+      overlay.style.left = '0';
+      overlay.style.right = '0';
+      overlay.style.bottom = '0';
+      overlay.style.zIndex = '99999';
+      overlay.style.background = '#ffffff';
+      overlay.style.overflow = 'auto';
+
+      const captureBox = document.createElement('div');
+      captureBox.style.width = targetWidth + 'px';
+      captureBox.style.margin = '0';
+      captureBox.style.background = '#ffffff';
+      captureBox.style.padding = '10px';
+      captureBox.style.direction = 'rtl';
+      captureBox.style.boxSizing = 'border-box';
+      captureBox.innerHTML = root.innerHTML;
+
+      overlay.appendChild(captureBox);
+      document.body.appendChild(overlay);
+
+      const prevScrollY = window.scrollY;
+      window.scrollTo(0, 0);
+
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await new Promise(resolve => setTimeout(resolve, 150));
+
+      try {
+        const fileName = `حسابات-دار-البركة-${month.name.replace(/\s+/g, '-')}.pdf`;
+        const boxW = Math.max(1, captureBox.offsetWidth);
+        const boxH = Math.max(1, captureBox.offsetHeight);
+
+        // Full-width single page matching the exact rendered table ratio (no extra constructor call!)
+        const pageW = 210; // standard A4 width in mm
+        const margin = 4;  // crisp 4mm margins on all sides
+        const drawW = pageW - margin * 2;
+        const drawH = drawW * (boxH / boxW);
+        const pageH = Math.ceil(drawH + margin * 2) + 2;
+
+        await html2pdf().set({
+          margin: [margin, margin, margin, margin],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            x: 0,
+            y: 0,
+            scrollX: 0,
+            scrollY: 0,
+            width: boxW,
+            height: boxH
+          },
+          jsPDF: {
+            unit: 'mm',
+            format: [pageW, pageH],
+            orientation: pageH >= pageW ? 'portrait' : 'landscape'
+          }
+        }).from(captureBox).save();
+
+        showToast('تم تصدير ملف PDF بنجاح');
+      } catch (err) {
+        showToast('تعذّر إنشاء PDF مباشرة');
+        try { window.print(); } catch (e) {}
+      } finally {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        window.scrollTo(0, prevScrollY);
+      }
+    }
+
+    function renderUnpaidPriorAlert(rate) {
+      const banner = document.getElementById('unpaidPriorBanner');
+      const textEl = document.getElementById('unpaidPriorText');
+      const listEl = document.getElementById('priorUnpaidList');
+      if (!banner || !textEl || !listEl) return;
+
+      const otherMonthsWithUnpaid = state.months
+        .filter(m => m.id !== state.activeMonthId)
+        .map(m => ({
+          month: m,
+          unpaid: m.items.filter(i => !i.paid)
+        }))
+        .filter(g => g.unpaid.length > 0);
+
+      const totalCount = otherMonthsWithUnpaid.reduce((s, g) => s + g.unpaid.length, 0);
+      const totalTRY = otherMonthsWithUnpaid.reduce((s, g) =>
+        s + g.unpaid.reduce((a, i) => a + (Number(i.amountTRY) || 0), 0), 0);
+
+      if (totalCount === 0) {
+        banner.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const label = totalCount === 1 ? 'بند واحد غير مصروف' : `${totalCount} بنود غير مصروفة`;
+      textEl.textContent = `${label} بمجموع ${formatNum(totalTRY)} ₺ (≈ ${formatNum(totalTRY / rate, 0)} $)`;
+
+      listEl.innerHTML = otherMonthsWithUnpaid.map(({ month, unpaid }) => {
+        const mSum = unpaid.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        return `
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/40 overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 bg-amber-100/70">
+              <div>
+                <span class="text-xs font-extrabold text-amber-950">${escapeHtml(month.name)}</span>
+                <span class="text-[11px] font-semibold text-amber-800 mr-1.5 tabular-nums">(${formatNum(mSum)} ₺)</span>
+              </div>
+              <button type="button" data-prior-open-month="${month.id}" class="text-[11px] font-bold text-emerald-800 hover:underline">
+                فتح الشهر
+              </button>
+            </div>
+            <div class="divide-y divide-amber-100 bg-white">
+              ${unpaid.map(item => {
+                const cat = CATEGORIES.find(c => c.id === item.category);
+                return `
+                  <div class="p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.title)}</p>
+                      <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                        ${cat ? escapeHtml(cat.short) + ' · ' : ''}<strong class="text-emerald-900">${formatNum(item.amountTRY)} ₺</strong>
+                        ${item.notes ? ` · ${escapeHtml(item.notes)}` : ''}
+                      </p>
+                    </div>
+                    <button type="button" data-prior-mark-paid="${month.id}::${item.id}"
+                      class="shrink-0 bg-emerald-700 hover:bg-emerald-800 active:scale-95 transition text-white rounded-xl px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1">
+                      <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                      <span>تم الصرف</span>
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-prior-open-month]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMonthId = btn.dataset.priorOpenMonth;
+          saveState();
+          closeModal('priorUnpaidModal');
+          renderAll();
+          showToast(`تم فتح ${getActiveMonth().name}`);
+        });
+      });
+
+      listEl.querySelectorAll('[data-prior-mark-paid]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [mId, itemId] = btn.dataset.priorMarkPaid.split('::');
+          const m = state.months.find(x => x.id === mId);
+          const it = m ? m.items.find(x => x.id === itemId) : null;
+          if (!it) return;
+          it.paid = true;
+          saveState();
+          renderAll();
+          showToast(`تم تسجيل "${it.title}" كمصروف في ${m.name}`);
+          // Close modal automatically if nothing left unpaid in other months
+          const stillAny = state.months
+            .filter(x => x.id !== state.activeMonthId)
+            .some(x => x.items.some(i => !i.paid));
+          if (!stillAny) closeModal('priorUnpaidModal');
+        });
+      });
+    }
+
+    function renderMonthsList(rate) {
+      const list = document.getElementById('monthsList');
+      const quickList = document.getElementById('quickMonthsList');
+
+      const buildCard = (m, isQuick) => {
+        const active = m.id === state.activeMonthId;
+        const sumTRY = m.items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        const sumUSD = sumTRY / rate;
+        const unpaidCount = m.items.filter(i => !i.paid).length;
+        return `
+          <div class="flex items-center justify-between gap-2 p-3.5 rounded-2xl border transition ${active ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}">
+            <button type="button" data-select-month="${m.id}" class="flex-1 text-right">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-slate-900">${escapeHtml(m.name)}</span>
+                ${active ? '<span class="text-[11px] bg-emerald-700 text-white px-2 py-0.5 rounded-full font-semibold">الحالي</span>' : ''}
+                ${unpaidCount > 0 ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">${unpaidCount} غير مصروف</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${m.date || '—'} · ${m.items.length} بند · ${formatNum(sumTRY)} ₺ (≈ ${formatNum(sumUSD, 0)} $)</p>
+            </button>
+            ${!isQuick && state.months.length > 1 ? `
+              <button type="button" data-delete-month="${m.id}" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50" aria-label="حذف الشهر">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      list.innerHTML = state.months.map(m => buildCard(m, false)).join('');
+      quickList.innerHTML = state.months.map(m => buildCard(m, true)).join('');
+
+      document.querySelectorAll('[data-select-month]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMonthId = btn.dataset.selectMonth;
+          saveState();
+          closeModal('monthSwitcherModal');
+          renderAll();
+          showToast(`تم الانتقال إلى ${getActiveMonth().name}`);
+        });
+      });
+
+      list.querySelectorAll('[data-delete-month]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = state.months.find(x => x.id === btn.dataset.deleteMonth);
+          if (!m) return;
+          askConfirm('حذف الشهر', `هل تريد حذف كشف "${m.name}" بالكامل؟`, () => {
+            state.months = state.months.filter(x => x.id !== m.id);
+            if (state.activeMonthId === m.id) {
+              state.activeMonthId = state.months[0].id;
+            }
+            saveState();
+            renderAll();
+            showToast('تم حذف الشهر');
+          });
+        });
+      });
+    }
+
+    function openEntryModal(editId = null) {
+      const month = getActiveMonth();
+      const rate = getSafeRate();
+      document.getElementById('modalRateDisplay').textContent = formatNum(rate);
+
+      if (editId) {
+        const item = month.items.find(i => i.id === editId);
+        if (!item) return;
+        document.getElementById('entryModalTitle').textContent = 'تعديل البند';
+        document.getElementById('entryIdInput').value = item.id;
+        document.getElementById('entryCategoryInput').value = item.category;
+        document.getElementById('entryTitleInput').value = item.title;
+        document.getElementById('entryTRYInput').value = item.amountTRY;
+        document.getElementById('entryUSDInput').value = item.amountUSD !== null && item.amountUSD !== undefined ? item.amountUSD : '';
+        document.getElementById('autoConvertToggle').checked = !(item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '');
+        document.getElementById('entryNotesInput').value = item.notes || '';
+        document.getElementById('entryPaidInput').checked = !!item.paid;
+        document.getElementById('entryPaidText').textContent = item.paid ? 'تم الصرف' : 'قيد الانتظار';
+      } else {
+        document.getElementById('entryModalTitle').textContent = 'إضافة بند جديد';
+        document.getElementById('entryIdInput').value = '';
+        document.getElementById('entryCategoryInput').value = categoryFilter !== 'all' ? categoryFilter : 'center';
+        document.getElementById('entryTitleInput').value = '';
+        document.getElementById('entryTRYInput').value = '';
+        document.getElementById('entryUSDInput').value = '';
+        document.getElementById('autoConvertToggle').checked = true;
+        document.getElementById('entryNotesInput').value = '';
+        document.getElementById('entryPaidInput').checked = true;
+        document.getElementById('entryPaidText').textContent = 'تم الصرف';
+      }
+
+      openModal('entryModal');
+    }
+
+    async function exportCSV() {
+      const month = getActiveMonth();
+      const rate = getSafeRate();
+
+      if (typeof ExcelJS === 'undefined') {
+        exportFallbackCSV(month, rate);
+        return;
+      }
+
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'دار البركة لتلقي القرآن';
+        wb.created = new Date();
+
+        wb.calcProperties = { fullCalcOnLoad: true };
+        wb.views = [{ x: 0, y: 0, width: 20000, height: 15000, firstSheet: 0, activeTab: 0, visibility: 'visible' }];
+        const ws = wb.addWorksheet('حسابات الشهر', {
+          views: [{ rightToLeft: false, showGridLines: true, tabSelected: true }]
+        });
+        ws.views = [{ rightToLeft: false, showGridLines: true, tabSelected: true }];
+
+        // Physical RTL order so iPhone Quick Look, Numbers, AND Excel ALL show ت on the RIGHT
+        ws.columns = [
+          { width: 42 },  // A: ملاحظات (left)
+          { width: 14 },  // B: الحالة
+          { width: 16 },  // C: المبلغ ($)
+          { width: 20 },  // D: المبلغ (ليرة تركية)
+          { width: 34 },  // E: البيان
+          { width: 7 }    // F: ت (right)
+        ];
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+        const medEmeraldBorder = {
+          top: { style: 'medium', color: { argb: 'FF064E3B' } },
+          left: { style: 'thin', color: { argb: 'FF064E3B' } },
+          bottom: { style: 'medium', color: { argb: 'FF064E3B' } },
+          right: { style: 'thin', color: { argb: 'FF064E3B' } }
+        };
+
+        const fontName = 'Arial';
+
+        // Row 1: Main Title
+        ws.mergeCells('A1:F1');
+        const r1 = ws.getCell('A1');
+        r1.value = 'حسابات دار البركة';
+        r1.font = { name: fontName, size: 18, bold: true, color: { argb: 'FFFFFFFF' } };
+        r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF064E3B' } };
+        r1.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+        ws.getRow(1).height = 34;
+
+        // Row 2: Subtitle
+        ws.mergeCells('A2:F2');
+        const r2 = ws.getCell('A2');
+        r2.value = 'مركز دار البركة لتلقي القرآن — سكاريا / أدابازاري';
+        r2.font = { name: fontName, size: 12, bold: true, color: { argb: 'FF064E3B' } };
+        r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4EF' } };
+        r2.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+        ws.getRow(2).height = 24;
+
+        // Row 3: Blank spacer
+        ws.getRow(3).height = 8;
+
+        // Row 4: Date + Exchange Rate
+        ws.mergeCells('A4:C4');
+        const rateCell = ws.getCell('A4');
+        rateCell.value = `الشهر: ${month.name}  |  سعر الصرف المعتمد: 1$ = ${formatNum(rate)} ₺`;
+        rateCell.font = { name: fontName, size: 10, bold: true, color: { argb: 'FF92400E' } };
+        rateCell.alignment = { horizontal: 'left', vertical: 'middle', readingOrder: 'rtl' };
+
+        ws.mergeCells('D4:F4');
+        const dCell = ws.getCell('D4');
+        dCell.value = `التاريخ : ${month.date || month.name}`;
+        dCell.font = { name: fontName, size: 11, bold: true, color: { argb: 'FF0F172A' } };
+        dCell.alignment = { horizontal: 'right', vertical: 'middle', readingOrder: 'rtl' };
+        ws.getRow(4).height = 22;
+
+        let currentRow = 6;
+        const subtotalRows = [];
+        let grandTotalTRY = 0;
+        let grandTotalUSD = 0;
+
+        const sectionTotalLabels = {
+          center: 'مجموع مصاريف المركز',
+          families: 'مجموع مصاريف العوائل',
+          monthly: 'مجموع مصاريف الشهر',
+          transfers: 'مجموع الحوالات'
+        };
+
+        CATEGORIES.forEach(cat => {
+          const items = month.items.filter(i => i.category === cat.id);
+
+          // Section Banner
+          ws.mergeCells(`A${currentRow}:F${currentRow}`);
+          const sCell = ws.getCell(`A${currentRow}`);
+          sCell.value = cat.name;
+          sCell.font = { name: fontName, size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+          sCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF047857' } };
+          sCell.alignment = { horizontal: 'right', vertical: 'middle', indent: 1, readingOrder: 'rtl' };
+          ws.getRow(currentRow).height = 26;
+          currentRow++;
+
+          // Table Headers
+          const headers = ['ملاحظات', 'الحالة', 'المبلغ ($)', 'المبلغ (ليرة تركية)', 'البيان', 'ت'];
+          const hRow = ws.getRow(currentRow);
+          headers.forEach((h, idx) => {
+            const cell = hRow.getCell(idx + 1);
+            cell.value = h;
+            cell.font = { name: fontName, size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+            cell.border = thinBorder;
+            cell.alignment = { horizontal: idx === 0 || idx === 4 ? 'right' : 'center', vertical: 'middle', wrapText: true, readingOrder: 'rtl' };
+          });
+          hRow.height = 24;
+          currentRow++;
+
+          const dataStartRow = currentRow;
+
+          if (items.length === 0) {
+            ws.mergeCells(`A${currentRow}:F${currentRow}`);
+            const emptyCell = ws.getCell(`A${currentRow}`);
+            emptyCell.value = 'لا توجد بنود مسجلة في هذا القسم';
+            emptyCell.font = { name: fontName, size: 10, italic: true, color: { argb: 'FF64748B' } };
+            emptyCell.alignment = { horizontal: 'center', vertical: 'middle' };
+            emptyCell.border = thinBorder;
+            ws.getRow(currentRow).height = 22;
+            currentRow++;
+          } else {
+            items.forEach((item, idx) => {
+              const row = ws.getRow(currentRow);
+              const isExplicitUSD = item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '';
+              const usdVal = isExplicitUSD ? Number(item.amountUSD) : Number((Number(item.amountTRY) / rate).toFixed(2));
+              const fillColor = idx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+
+              const vals = [
+                item.notes || '',
+                item.paid ? 'تم الصرف' : 'قيد الانتظار',
+                usdVal,
+                Number(item.amountTRY) || 0,
+                item.title,
+                idx + 1
+              ];
+
+              vals.forEach((v, cIdx) => {
+                const cell = row.getCell(cIdx + 1);
+                cell.value = v;
+                cell.font = {
+                  name: fontName,
+                  size: 10.5,
+                  bold: cIdx === 3,
+                  color: { argb: cIdx === 1 ? (item.paid ? 'FF047857' : 'FFB45309') : 'FF0F172A' }
+                };
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillColor } };
+                cell.border = thinBorder;
+                if (cIdx === 5 || cIdx === 1) {
+                  cell.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+                } else if (cIdx === 3) {
+                  cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                  cell.numFmt = '#,##0';
+                } else if (cIdx === 2) {
+                  cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                  cell.numFmt = '#,##0.00';
+                } else {
+                  cell.alignment = { horizontal: 'right', vertical: 'middle', wrapText: true, readingOrder: 'rtl' };
+                }
+              });
+              row.height = item.notes && item.notes.length > 35 ? 30 : 22;
+              currentRow++;
+            });
+          }
+
+          const dataEndRow = currentRow - 1;
+
+          const catSumTRY = items.reduce((acc, item) => acc + (Number(item.amountTRY) || 0), 0);
+          const catSumUSD = Number(items.reduce((acc, item) => {
+            const isExp = item.amountUSD !== null && item.amountUSD !== undefined && item.amountUSD !== '';
+            return acc + (isExp ? Number(item.amountUSD) : Number((Number(item.amountTRY) / rate).toFixed(2)));
+          }, 0).toFixed(2));
+          grandTotalTRY += catSumTRY;
+          grandTotalUSD = Number((grandTotalUSD + catSumUSD).toFixed(2));
+
+          // Subtotal Row with live Excel SUM formulas + cached result (shows on iPhone Quick Look & Numbers!)
+          ws.mergeCells(`A${currentRow}:B${currentRow}`);
+          const subNote = ws.getCell(`A${currentRow}`);
+          subNote.value = `${items.length} بند`;
+          subNote.font = { name: fontName, size: 10, color: { argb: 'FF475569' } };
+          subNote.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+
+          const subUSD = ws.getCell(`C${currentRow}`);
+          subUSD.value = items.length > 0
+            ? { formula: `SUM(C${dataStartRow}:C${dataEndRow})`, result: catSumUSD }
+            : 0;
+          subUSD.numFmt = '#,##0.00';
+          subUSD.font = { name: fontName, size: 10.5, bold: true, color: { argb: 'FF92400E' } };
+          subUSD.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          const subTRY = ws.getCell(`D${currentRow}`);
+          subTRY.value = items.length > 0
+            ? { formula: `SUM(D${dataStartRow}:D${dataEndRow})`, result: catSumTRY }
+            : 0;
+          subTRY.numFmt = '#,##0';
+          subTRY.font = { name: fontName, size: 11, bold: true, color: { argb: 'FF064E3B' } };
+          subTRY.alignment = { horizontal: 'center', vertical: 'middle' };
+
+          ws.mergeCells(`E${currentRow}:F${currentRow}`);
+          const subLabel = ws.getCell(`E${currentRow}`);
+          subLabel.value = sectionTotalLabels[cat.id] || `مجموع ${cat.short}`;
+          subLabel.font = { name: fontName, size: 11, bold: true, color: { argb: 'FF064E3B' } };
+          subLabel.alignment = { horizontal: 'right', vertical: 'middle', indent: 1, readingOrder: 'rtl' };
+
+          for (let c = 1; c <= 6; c++) {
+            const cell = ws.getRow(currentRow).getCell(c);
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
+            cell.border = medEmeraldBorder;
+          }
+          ws.getRow(currentRow).height = 25;
+          subtotalRows.push(currentRow);
+          currentRow += 2; // blank row before next section
+        });
+
+        // General Summary Section
+        ws.mergeCells(`A${currentRow}:F${currentRow}`);
+        const sumTitle = ws.getCell(`A${currentRow}`);
+        sumTitle.value = 'الملخص العام';
+        sumTitle.font = { name: fontName, size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+        sumTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF064E3B' } };
+        sumTitle.alignment = { horizontal: 'center', vertical: 'middle' };
+        ws.getRow(currentRow).height = 26;
+        currentRow++;
+
+        ws.mergeCells(`A${currentRow}:B${currentRow}`);
+        const gNote = ws.getCell(`A${currentRow}`);
+        gNote.value = 'المجموع النهائي';
+        gNote.font = { name: fontName, size: 11, bold: true, color: { argb: 'FF0F172A' } };
+        gNote.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+
+        const gUSD = ws.getCell(`C${currentRow}`);
+        gUSD.value = { formula: subtotalRows.map(r => `C${r}`).join('+'), result: grandTotalUSD };
+        gUSD.numFmt = '#,##0.00';
+        gUSD.font = { name: fontName, size: 11.5, bold: true, color: { argb: 'FF92400E' } };
+        gUSD.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        const gTRY = ws.getCell(`D${currentRow}`);
+        gTRY.value = { formula: subtotalRows.map(r => `D${r}`).join('+'), result: grandTotalTRY };
+        gTRY.numFmt = '#,##0';
+        gTRY.font = { name: fontName, size: 13, bold: true, color: { argb: 'FF064E3B' } };
+        gTRY.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells(`E${currentRow}:F${currentRow}`);
+        const gLabel = ws.getCell(`E${currentRow}`);
+        gLabel.value = 'إجمالي جميع المصاريف والحوالات';
+        gLabel.font = { name: fontName, size: 12, bold: true, color: { argb: 'FF0F172A' } };
+        gLabel.alignment = { horizontal: 'right', vertical: 'middle', indent: 1, readingOrder: 'rtl' };
+
+        for (let c = 1; c <= 6; c++) {
+          const cell = ws.getRow(currentRow).getCell(c);
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDE68A' } };
+          cell.border = medEmeraldBorder;
+        }
+        ws.getRow(currentRow).height = 30;
+        currentRow += 2;
+
+        // Footer Note
+        ws.mergeCells(`A${currentRow}:F${currentRow}`);
+        const footerCell = ws.getCell(`A${currentRow}`);
+        footerCell.value = `العملة المعتمدة: الليرة التركية (₺)  —  سعر الصرف المعتمد للحساب التقديري: 1$ = ${formatNum(rate)} ₺`;
+        footerCell.font = { name: fontName, size: 10, italic: true, color: { argb: 'FF475569' } };
+        footerCell.alignment = { horizontal: 'right', vertical: 'middle' };
+
+        // Print setup
+        ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `حسابات-دار-البركة-${month.name.replace(/\s+/g, '-')}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير ملف Excel المنسّق بنجاح');
+      } catch (err) {
+        exportFallbackCSV(month, rate);
+      }
+    }
+
+    function exportFallbackCSV(month, rate) {
+      const rows = [
+        ['حسابات دار البركة - مركز دار البركة لتلقي القرآن - سكاريا / أدابازاري'],
+        [`التاريخ: ${month.date || month.name}`, `سعر الصرف: ${rate}`],
+        []
+      ];
+      CATEGORIES.forEach(cat => {
+        const items = month.items.filter(i => i.category === cat.id);
+        const sumTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        rows.push([cat.name]);
+        rows.push(['ت', 'البيان', 'المبلغ (ليرة تركية)', 'المبلغ ($)', 'الحالة', 'ملاحظات']);
+        items.forEach((i, idx) => {
+          const usd = (i.amountUSD !== null && i.amountUSD !== undefined && i.amountUSD !== '')
+            ? Number(i.amountUSD) : Number((Number(i.amountTRY) / rate).toFixed(2));
+          rows.push([idx + 1, i.title, i.amountTRY, usd, i.paid ? 'تم الصرف' : 'قيد الانتظار', i.notes || '']);
+        });
+        rows.push([`مجموع ${cat.short}`, '', sumTRY, Number((sumTRY / rate).toFixed(2)), '', '']);
+        rows.push([]);
+      });
+      const totalTRY = month.items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+      rows.push(['إجمالي جميع المصاريف والحوالات', '', totalTRY, Number((totalTRY / rate).toFixed(2)), '', 'المجموع النهائي']);
+
+      const csv = '\uFEFF' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `حسابات-دار-البركة-${month.name.replace(/\s+/g, '-')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف CSV (مرتب بالأقسام)');
+    }
+
+    function backupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `نسخة-احتياطية-دار-البركة.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل النسخة الاحتياطية');
+    }
+
+    function copyWhatsAppSummary() {
+      const month = getActiveMonth();
+      const rate = getSafeRate();
+      const totalTRY = month.items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+      const paidTRY = month.items.filter(i => i.paid).reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+
+      let text = `*حسابات دار البركة لتلقي القرآن*\n`;
+      text += `سكاريا / أدابازاري\n`;
+      text += `الشهر: ${month.name} (${month.date || ''})\n`;
+      text += `━━━━━━━━━━━━\n`;
+
+      CATEGORIES.forEach(cat => {
+        const items = month.items.filter(i => i.category === cat.id);
+        const sumTRY = items.reduce((s, i) => s + (Number(i.amountTRY) || 0), 0);
+        text += `\n*${cat.name}:* ${formatNum(sumTRY)} ₺ (≈ ${formatNum(sumTRY / rate, 0)}$)\n`;
+        items.forEach(i => {
+          text += `${i.paid ? '✅' : '▫️'} ${i.title}: ${formatNum(i.amountTRY)} ₺${i.notes ? ` — ${i.notes}` : ''}\n`;
+        });
+      });
+
+      text += `\n━━━━━━━━━━━━\n`;
+      text += `*الإجمالي الكلي:* ${formatNum(totalTRY)} ₺\n`;
+      text += `*يعادل بالدولار:* ≈ ${formatNum(totalTRY / rate, 2)} $ (بسعر ${formatNum(rate)})\n`;
+      text += `*المدفوع:* ${formatNum(paidTRY)} ₺ | *المتبقي:* ${formatNum(totalTRY - paidTRY)} ₺`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('تم نسخ ملخص واتساب')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ ملخص واتساب');
+      } catch (e) {
+        showToast('تعذّر النسخ التلقائي');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Event bindings
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach(el => {
+      el.addEventListener('click', () => closeModal(el.dataset.closeModal));
+    });
+
+    document.getElementById('headerMonthBtn').addEventListener('click', () => openModal('monthSwitcherModal'));
+    document.getElementById('dashManageEntriesBtn').addEventListener('click', () => switchTab('entries'));
+    document.getElementById('openPriorUnpaidBtn').addEventListener('click', () => openModal('priorUnpaidModal'));
+    document.getElementById('fabAddBtn').addEventListener('click', () => openEntryModal());
+    document.getElementById('openNewMonthBtn').addEventListener('click', () => openModal('newMonthModal'));
+    document.getElementById('quickNewMonthBtn').addEventListener('click', () => {
+      closeModal('monthSwitcherModal');
+      openModal('newMonthModal');
+    });
+
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.action;
+        if (a === 'openAdd') openEntryModal();
+        else if (a === 'copySummary') copyWhatsAppSummary();
+        else if (a === 'exportCSV') exportCSV();
+        else if (a === 'exportPDF') exportPDF();
+        else if (a === 'backupJSON') backupJSON();
+      });
+    });
+
+    document.getElementById('quickRateInput').addEventListener('change', (e) => {
+      const val = parseFloat(e.target.value);
+      if (val > 0) {
+        state.exchangeRate = val;
+        saveState();
+        renderAll();
+        showToast(`تم تحديث سعر الصرف: ${formatNum(val)} ₺/$`);
+      }
+    });
+
+    document.getElementById('saveRateBtn').addEventListener('click', () => {
+      const val = parseFloat(document.getElementById('settingsRateInput').value);
+      if (val > 0) {
+        state.exchangeRate = val;
+        saveState();
+        renderAll();
+        showToast(`تم حفظ سعر الصرف: ${formatNum(val)} ₺/$`);
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderEntries(getActiveMonth(), getSafeRate());
+      if (window.lucide) window.lucide.createIcons();
+    });
+
+    document.querySelectorAll('.status-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.dataset.statusFilter;
+        renderCategoryFilterBar();
+        renderEntries(getActiveMonth(), getSafeRate());
+        if (window.lucide) window.lucide.createIcons();
+      });
+    });
+
+    // Two-way currency conversion in Add/Edit Modal
+    document.getElementById('entryTRYInput').addEventListener('input', (e) => {
+      if (!document.getElementById('autoConvertToggle').checked) return;
+      const val = parseFloat(e.target.value);
+      document.getElementById('entryUSDInput').value = !isNaN(val) && val >= 0 ? (val / getSafeRate()).toFixed(2) : '';
+    });
+
+    document.getElementById('entryUSDInput').addEventListener('input', (e) => {
+      if (!document.getElementById('autoConvertToggle').checked) return;
+      const val = parseFloat(e.target.value);
+      document.getElementById('entryTRYInput').value = !isNaN(val) && val >= 0 ? Math.round(val * getSafeRate()) : '';
+    });
+
+    document.getElementById('entryPaidInput').addEventListener('change', (e) => {
+      document.getElementById('entryPaidText').textContent = e.target.checked ? 'تم الصرف' : 'قيد الانتظار';
+    });
+
+    document.getElementById('entryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const month = getActiveMonth();
+      const id = document.getElementById('entryIdInput').value;
+      const category = document.getElementById('entryCategoryInput').value;
+      const title = document.getElementById('entryTitleInput').value.trim();
+      const amountTRY = parseFloat(document.getElementById('entryTRYInput').value);
+      const usdRaw = document.getElementById('entryUSDInput').value.trim();
+      const amountUSD = usdRaw !== '' ? parseFloat(usdRaw) : null;
+      const notes = document.getElementById('entryNotesInput').value.trim();
+      const paid = document.getElementById('entryPaidInput').checked;
+
+      if (!title || isNaN(amountTRY) || amountTRY < 0) return;
+
+      if (id) {
+        const existing = month.items.find(i => i.id === id);
+        if (existing) {
+          Object.assign(existing, { category, title, amountTRY, amountUSD, notes, paid });
+          showToast('تم تعديل البند');
+        }
+      } else {
+        month.items.push({
+          id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          category, title, amountTRY, amountUSD, notes, paid
+        });
+        showToast('تمت إضافة البند');
+      }
+
+      saveState();
+      closeModal('entryModal');
+      renderAll();
+    });
+
+    document.getElementById('newMonthForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newMonthNameInput').value.trim();
+      const date = document.getElementById('newMonthDateInput').value.trim();
+      const copyMode = document.querySelector('input[name="copyMode"]:checked').value;
+      if (!name) return;
+
+      const current = getActiveMonth();
+      let newItems = [];
+      if (copyMode === 'fixed') {
+        newItems = current.items
+          .filter(i => i.category === 'center' || i.category === 'families')
+          .map(i => ({ ...i, id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), paid: false }));
+      } else if (copyMode === 'all') {
+        newItems = current.items
+          .map(i => ({ ...i, id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), paid: false }));
+      }
+
+      const newId = 'm_' + Date.now();
+      state.months.unshift({ id: newId, name, date, items: newItems });
+      state.activeMonthId = newId;
+      saveState();
+      closeModal('newMonthModal');
+      document.getElementById('newMonthForm').reset();
+      renderAll();
+      showToast(`تم إنشاء ${name}`);
+    });
+
+    document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || !Array.isArray(parsed.months) || parsed.months.length === 0) {
+            showToast('ملف النسخة الاحتياطية غير صالح');
+            return;
+          }
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast('تمت استعادة النسخة الاحتياطية');
+        } catch (err) {
+          showToast('تعذّر قراءة الملف');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('printReportBtn').addEventListener('click', exportPDF);
+
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      askConfirm('استعادة البيانات الأصلية', 'سيتم استبدال جميع البيانات الحالية ببيانات الملف الأصلي (11.12.2026). هل تريد المتابعة؟', () => {
+        state = buildDefaultState();
+        saveState();
+        renderAll();
+        showToast('تمت استعادة البيانات الأصلية');
+      });
+    });
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const cb = confirmCallback;
+      confirmCallback = null;
+      closeModal('confirmModal');
+      if (typeof cb === 'function') cb();
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
